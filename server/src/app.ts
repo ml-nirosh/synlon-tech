@@ -8,6 +8,8 @@ import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { categoryRouter } from "./modules/categories/category.routes.js";
+import { orderRouter } from "./modules/orders/order.routes.js";
+import { paymentRouter } from "./modules/payments/payment.routes.js";
 import { productRouter } from "./modules/products/product.routes.js";
 import { AppError } from "./utils/appError.js";
 
@@ -32,6 +34,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "50kb" }));
 app.use(cookieParser());
 
 app.get("/api/health", async (_req: Request, res: Response, next: NextFunction) => {
@@ -51,6 +54,8 @@ app.get("/api/health", async (_req: Request, res: Response, next: NextFunction) 
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/products", productRouter);
+app.use("/api/orders", orderRouter);
+app.use("/api/payments", paymentRouter);
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: "Route not found" });
