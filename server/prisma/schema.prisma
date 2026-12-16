@@ -1,109 +1,254 @@
 generator client {
-    provider            = "prisma-client"
-    output              = "../src/generated/prisma"
-    moduleFormat        = "esm"
-    importFileExtension = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 enum Role {
-    CUSTOMER
-    ADMIN
+  CUSTOMER
+  ADMIN
 }
 
 enum OrderStatus {
-    PENDING
-    PAID
-    PROCESSING
-    SHIPPED
-    DELIVERED
-    CANCELLED
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum CardType {
+  CREDIT
+  DEBIT
+  BOTH
+}
+
+enum DeliveryZone {
+  KANDY_FREE
+  OTHER_AREAS
+  STORE_PICKUP
+}
+
+enum PaymentMethod {
+  COD
+  CREDIT_CARD
+  DEBIT_CARD
+  KOKO
 }
 
 model User {
-    id           String   @id @default(cuid())
-    name         String
-    email        String   @unique
-    passwordHash String   @map("password_hash")
-    role         Role     @default(CUSTOMER)
-    createdAt    DateTime @default(now()) @map("created_at")
-    updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-    orders Order[]
+  orders  Order[]
+  reviews ProductReview[]
 
-    @@map("users")
+  @@map("users")
 }
 
 model Category {
-    id        String   @id @default(cuid())
-    name      String   @unique
-    slug      String   @unique
-    createdAt DateTime @default(now()) @map("created_at")
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
 
-    products Product[]
+  products Product[]
 
-    @@map("categories")
+  @@map("categories")
 }
 
 model Product {
-    id          String   @id @default(cuid())
-    sku         String   @unique
-    name        String
-    slug        String   @unique
-    description String
-    priceCents  Int      @map("price_cents") // Stored in minor units (e.g., 450000 = LKR 4,500.00)
-    stock       Int      @default(0)
-    images      String[] @default([])
-    isActive    Boolean  @default(true) @map("is_active")
-    categoryId  String   @map("category_id")
-    createdAt   DateTime @default(now()) @map("created_at")
-    updatedAt   DateTime @updatedAt @map("updated_at")
+  id                  String   @id @default(cuid())
+  sku                 String   @unique
+  name                String
+  slug                String   @unique
+  description         String
+  priceCents          Int      @map("price_cents")
+  compareAtPriceCents Int?     @map("compare_at_price_cents")
+  stock               Int      @default(0)
+  images              String[] @default([])
+  isActive            Boolean  @default(true) @map("is_active")
+  categoryId          String   @map("category_id")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
-    category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-    orderItems OrderItem[]
+  category   Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+  reviews    ProductReview[]
 
-    @@index([categoryId, isActive, priceCents])
-    @@index([isActive, createdAt])
-    @@map("products")
+  @@index([categoryId, isActive, priceCents])
+  @@index([isActive, createdAt])
+  @@map("products")
+}
+
+model Promotion {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  title            String
+  description      String?
+  discountType     DiscountType @map("discount_type")
+  discountValue    Int          @map("discount_value")
+  minOrderCents    Int          @default(0) @map("min_order_cents")
+  maxDiscountCents Int?         @map("max_discount_cents")
+  maxUses          Int?         @map("max_uses")
+  usedCount        Int          @default(0) @map("used_count")
+  startsAt         DateTime     @default(now()) @map("starts_at")
+  expiresAt        DateTime?    @map("expires_at")
+  isActive         Boolean      @default(true) @map("is_active")
+  showOnBanner     Boolean      @default(true) @map("show_on_banner")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@index([isActive, showOnBanner, expiresAt])
+  @@map("promotions")
+}
+
+model CardOffer {
+  id               String       @id @default(cuid())
+  title            String
+  bankName         String       @map("bank_name")
+  cardType         CardType     @default(CREDIT) @map("card_type")
+  discountType     DiscountType @map("discount_type")
+  discountValue    Int          @map("discount_value")
+  minOrderCents    Int          @default(0) @map("min_order_cents")
+  maxDiscountCents Int?         @map("max_discount_cents")
+  isActive         Boolean      @default(true) @map("is_active")
+  showOnBanner     Boolean      @default(true) @map("show_on_banner")
+  expiresAt        DateTime?    @map("expires_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@index([isActive, cardType, expiresAt])
+  @@map("card_offers")
 }
 
 model Order {
-    id              String      @id @default(cuid())
-    orderNumber     String      @unique @map("order_number")
-    userId          String      @map("user_id")
-    status          OrderStatus @default(PENDING)
-    totalCents      Int         @map("total_cents")
-    paymentProvider String?     @map("payment_provider")
-    paymentRef      String?     @unique @map("payment_ref")
-    shippingName    String      @map("shipping_name")
-    shippingPhone   String      @map("shipping_phone")
-    shippingAddress String      @map("shipping_address")
-    shippingCity    String      @map("shipping_city")
-    createdAt       DateTime    @default(now()) @map("created_at")
-    updatedAt       DateTime    @updatedAt @map("updated_at")
+  id                     String        @id @default(cuid())
+  orderNumber            String        @unique @map("order_number")
+  userId                 String        @map("user_id")
+  status                 OrderStatus   @default(PENDING)
+  subtotalCents          Int           @default(0) @map("subtotal_cents")
+  discountCents          Int           @default(0) @map("discount_cents")
+  cardOfferDiscountCents Int           @default(0) @map("card_offer_discount_cents")
+  deliveryZone           DeliveryZone  @default(OTHER_AREAS) @map("delivery_zone")
+  deliveryFeeCents       Int           @default(0) @map("delivery_fee_cents")
+  paymentMethod          PaymentMethod @default(CREDIT_CARD) @map("payment_method")
+  paymentFeeCents        Int           @default(0) @map("payment_fee_cents")
+  totalCents             Int           @map("total_cents")
+  promoCode              String?       @map("promo_code")
+  promotionId            String?       @map("promotion_id")
+  cardOfferId            String?       @map("card_offer_id")
+  cardOfferTitle         String?       @map("card_offer_title")
+  paymentProvider        String?       @map("payment_provider")
+  paymentRef             String?       @unique @map("payment_ref")
+  shippingName           String        @map("shipping_name")
+  shippingPhone          String        @map("shipping_phone")
+  shippingAddress        String        @map("shipping_address")
+  shippingCity           String        @map("shipping_city")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
 
-    user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-    items OrderItem[]
+  user      User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  promotion Promotion?  @relation(fields: [promotionId], references: [id], onDelete: SetNull)
+  cardOffer CardOffer?  @relation(fields: [cardOfferId], references: [id], onDelete: SetNull)
+  items     OrderItem[]
 
-    @@index([userId, createdAt])
-    @@index([status, createdAt])
-    @@map("orders")
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
 }
 
 model OrderItem {
-    id                 String @id @default(cuid())
-    orderId            String @map("order_id")
-    productId          String @map("product_id")
-    quantity           Int
-    unitPriceCentsSnap Int    @map("unit_price_cents_snap")
+  id                 String @id @default(cuid())
+  orderId            String @map("order_id")
+  productId          String @map("product_id")
+  quantity           Int
+  unitPriceCentsSnap Int    @map("unit_price_cents_snap")
 
-    order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-    product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
-    @@index([orderId])
-    @@index([productId])
-    @@map("order_items")
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model StoreSetting {
+  id                        String   @id @default("default")
+  storeName                 String   @default("SynlonTek") @map("store_name")
+  logoUrl                   String?  @map("logo_url")
+  address                   String   @default("No. 42 Peradeniya Road, Kandy, Sri Lanka")
+  phone                     String   @default("+94 81 234 5678 / +94 77 123 4567")
+  email                     String   @default("support@synlontek.lk")
+  whatsappNumber            String?  @map("whatsapp_number")
+  openingHours              String   @default("Mon - Sat: 10:00 AM - 7:00 PM | Sun: 11:00 AM - 5:00 PM") @map("opening_hours")
+  maintenanceMode           Boolean  @default(false) @map("maintenance_mode")
+  maintenanceMessage        String   @default("We are upgrading our systems for a faster experience. We will be back shortly.") @map("maintenance_message")
+  usdExchangeRate           Float    @default(300) @map("usd_exchange_rate")
+  kandyDeliveryFeeCents     Int      @default(0) @map("kandy_delivery_fee_cents")
+  otherAreaDeliveryFeeCents Int      @default(40000) @map("other_area_delivery_fee_cents")
+  freeDeliveryAreas         String   @default("Kandy, Peradeniya, Katugastota, Kundasale, Digana") @map("free_delivery_areas")
+  codFeeCents               Int      @default(0) @map("cod_fee_cents")
+  creditCardFeePercent      Float    @default(0) @map("credit_card_fee_percent")
+  debitCardFeePercent       Float    @default(0) @map("debit_card_fee_percent")
+  kokoFeePercent            Float    @default(10) @map("koko_fee_percent")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  @@map("store_settings")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  adminNote String?  @map("admin_note")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isRead, createdAt])
+  @@map("contact_messages")
+}
+
+model ProductReview {
+  id         String    @id @default(cuid())
+  productId  String    @map("product_id")
+  userId     String    @map("user_id")
+  rating     Int
+  title      String?
+  comment    String
+  adminReply String?   @map("admin_reply")
+  repliedAt  DateTime? @map("replied_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([productId, createdAt])
+  @@map("product_reviews")
 }

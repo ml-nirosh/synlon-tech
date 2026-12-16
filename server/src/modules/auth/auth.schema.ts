@@ -1,3 +1,5 @@
+// Zod validation schemas for user registration and login payloads.
+
 import { z } from "zod";
 
 export const registerSchema = z

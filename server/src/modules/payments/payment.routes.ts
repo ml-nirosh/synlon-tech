@@ -1,3 +1,5 @@
+// PayHere payment endpoints: signed checkout payload, webhook notify handler, and sandbox test trigger.
+
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../middlewares/auth.middleware.js";

@@ -1,3 +1,6 @@
+// Auth endpoints: register, login, logout, and /me session check.
+// Login/register are rate-limited to protect against brute-force attempts.
+
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { requireAuth } from "../../middlewares/auth.middleware.js";

@@ -1,3 +1,6 @@
+// Shared Prisma ORM client connected to our Neon PostgreSQL database.
+// Import { prisma } from this file instead of creating new PrismaClient instances.
+
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { Pool } from "pg";

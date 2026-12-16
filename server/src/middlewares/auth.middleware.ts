@@ -1,3 +1,6 @@
+// Auth & role-checking middlewares (requireAuth, requireRole).
+// Reads the HttpOnly JWT cookie, attaches req.user, and blocks unauthorized/non-admin requests.
+
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";

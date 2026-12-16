@@ -1,5 +1,8 @@
 "use client";
 
+// Global shopping cart state persisted to localStorage.
+// Also controls opening/closing the slide-over CartDrawer (drawerOpen is excluded from localStorage).
+
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -15,7 +18,10 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "quantity">, qty?: number) => void;
+  drawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
+  addItem: (item: Omit<CartItem, "quantity">, qty?: number, openDrawerAfter?: boolean) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -25,22 +31,33 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      drawerOpen: false,
 
-      addItem: (incoming, qty = 1) =>
+      openDrawer: () => set({ drawerOpen: true }),
+      closeDrawer: () => set({ drawerOpen: false }),
+
+      addItem: (incoming, qty = 1, openDrawerAfter = true) =>
         set((state) => {
           const existing = state.items.find((i) => i.productId === incoming.productId);
-          if (existing) {
-            const nextQty = Math.min(incoming.stock, existing.quantity + qty);
-            return {
-              items: state.items.map((i) =>
+          const nextItems = existing
+            ? state.items.map((i) =>
                 i.productId === incoming.productId
-                  ? { ...i, stock: incoming.stock, priceCents: incoming.priceCents, quantity: nextQty }
+                  ? {
+                      ...i,
+                      stock: incoming.stock,
+                      priceCents: incoming.priceCents,
+                      quantity: Math.min(incoming.stock, i.quantity + qty),
+                    }
                   : i
-              ),
-            };
-          }
-          const safeQty = Math.max(1, Math.min(incoming.stock, qty));
-          return { items: [...state.items, { ...incoming, quantity: safeQty }] };
+              )
+            : [
+                ...state.items,
+                { ...incoming, quantity: Math.max(1, Math.min(incoming.stock, qty)) },
+              ];
+          return {
+            items: nextItems,
+            drawerOpen: openDrawerAfter ? true : state.drawerOpen,
+          };
         }),
 
       updateQuantity: (productId, quantity) =>
@@ -62,11 +79,12 @@ export const useCartStore = create<CartState>()(
           items: state.items.filter((i) => i.productId !== productId),
         })),
 
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], drawerOpen: false }),
     }),
     {
       name: "synlon-tech-cart",
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ items: state.items }),
     }
   )
 );

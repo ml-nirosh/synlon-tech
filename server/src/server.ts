@@ -1,3 +1,6 @@
+// Server entry point: starts the Express app on the configured PORT.
+// Handles graceful shutdown so database connections close cleanly.
+
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";

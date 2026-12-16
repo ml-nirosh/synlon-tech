@@ -1,3 +1,5 @@
+// Zod validation for checkout payloads (cart items, shipping info, delivery zone, payment method).
+
 import { z } from "zod";
 
 export const createOrderSchema = z
@@ -20,6 +22,10 @@ export const createOrderSchema = z
       .regex(/^[0-9+\-\s]{9,20}$/, "Invalid phone number"),
     shippingAddress: z.string().trim().min(5).max(300),
     shippingCity: z.string().trim().min(2).max(80),
+    deliveryZone: z.enum(["KANDY_FREE", "OTHER_AREAS", "STORE_PICKUP"]).default("OTHER_AREAS"),
+    paymentMethod: z.enum(["COD", "CREDIT_CARD", "DEBIT_CARD", "KOKO"]).default("CREDIT_CARD"),
+    promoCode: z.string().trim().toUpperCase().min(2).max(24).optional(),
+    cardOfferId: z.string().trim().min(1).max(64).optional(),
   })
   .strict();
 

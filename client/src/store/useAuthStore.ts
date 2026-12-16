@@ -1,5 +1,7 @@
 "use client";
 
+// Global auth state (Zustand): tracks logged-in user and handles login, register, logout, and /me refresh.
+
 import { create } from "zustand";
 import { apiRequest } from "@/lib/api";
 import type { User } from "@/types";

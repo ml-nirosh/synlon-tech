@@ -1,3 +1,6 @@
+// Zod schemas for product filters and admin create/update validation.
+// All prices are validated in LKR cents (integer) and image URLs must be HTTPS.
+
 import { z } from "zod";
 
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,6 +17,10 @@ export const listProductsQuerySchema = z.object({
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional(),
   inStock: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
+  deals: z
     .enum(["true", "false"])
     .transform((v) => v === "true")
     .optional(),
@@ -38,7 +45,8 @@ const baseProductSchema = z.object({
     .regex(slugRegex, "Slug must contain only lowercase letters, numbers, and hyphens")
     .max(150),
   description: z.string().trim().min(10).max(2000),
-  priceCents: z.number().int().min(100, "Price must be at least LKR 1.00").max(100_000_000),
+  priceCents: z.number().int().min(100, "Price must be at least Rs 1.00").max(100_000_000),
+  compareAtPriceCents: z.number().int().min(100).max(100_000_000).nullable().optional(),
   stock: z.number().int().min(0).max(100_000),
   images: z.array(httpsUrlSchema).min(1, "At least one image is required").max(6),
   categoryId: z.string().trim().min(1),

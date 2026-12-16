@@ -1,3 +1,6 @@
+// Handles password hashing (bcrypt), user creation, credential checks, and JWT signing.
+// Note: Public registration always assigns role CUSTOMER; admins are created via CLI.
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env.js";

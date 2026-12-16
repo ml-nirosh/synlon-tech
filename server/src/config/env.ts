@@ -1,3 +1,6 @@
+// Loads and validates .env variables using Zod on startup.
+// If a required key (like DATABASE_URL or JWT_SECRET) is missing, the server fails fast here.
+
 import "dotenv/config";
 import { z } from "zod";
 

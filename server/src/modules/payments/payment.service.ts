@@ -1,3 +1,6 @@
+// PayHere MD5 hash generation and webhook signature verification.
+// Confirms payment amount/currency match the order before switching status to PAID.
+
 import crypto from "node:crypto";
 import { env } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";

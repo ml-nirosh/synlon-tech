@@ -1,3 +1,8 @@
+// Main Express application setup.
+// Configures Helmet security headers, CORS with credentials, rate limiting,
+// mounts all /api/* routes, and formats Zod / Prisma / AppError responses.
+// Tip: Whenever you add a new backend module, remember to register its router here.
+
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -7,10 +12,15 @@ import { ZodError } from "zod";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { cardOfferRouter } from "./modules/card-offers/cardOffer.routes.js";
 import { categoryRouter } from "./modules/categories/category.routes.js";
+import { messageRouter } from "./modules/messages/message.routes.js";
 import { orderRouter } from "./modules/orders/order.routes.js";
 import { paymentRouter } from "./modules/payments/payment.routes.js";
 import { productRouter } from "./modules/products/product.routes.js";
+import { promotionRouter } from "./modules/promotions/promotion.routes.js";
+import { reviewRouter } from "./modules/reviews/review.routes.js";
+import { settingsRouter } from "./modules/settings/settings.routes.js";
 import { AppError } from "./utils/appError.js";
 
 export const app = express();
@@ -56,6 +66,11 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/products", productRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/payments", paymentRouter);
+app.use("/api/promotions", promotionRouter);
+app.use("/api/card-offers", cardOfferRouter);
+app.use("/api/settings", settingsRouter);
+app.use("/api/messages", messageRouter);
+app.use("/api/reviews", reviewRouter);
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: "Route not found" });

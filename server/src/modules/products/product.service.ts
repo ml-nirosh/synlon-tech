@@ -1,3 +1,6 @@
+// Product database queries: pagination, search, category/price/deals filtering, update, soft delete, and safe permanent delete.
+// Note: Permanent delete is blocked if the product is referenced in existing customer orders (use Archive instead).
+
 import { prisma } from "../../config/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/appError.js";
@@ -14,6 +17,7 @@ const productSelect = {
   slug: true,
   description: true,
   priceCents: true,
+  compareAtPriceCents: true,
   stock: true,
   images: true,
   isActive: true,
@@ -51,13 +55,9 @@ export async function listProducts(query: ListProductsQuery, includeInactive = f
 
   const where: Prisma.ProductWhereInput = {};
 
-  if (!includeInactive) {
-    where.isActive = true;
-  }
-
-  if (query.category) {
-    where.category = { slug: query.category };
-  }
+  if (!includeInactive) where.isActive = true;
+  if (query.category) where.category = { slug: query.category };
+  if (query.deals) where.compareAtPriceCents = { not: null };
 
   if (query.search) {
     where.OR = [
@@ -74,9 +74,7 @@ export async function listProducts(query: ListProductsQuery, includeInactive = f
     };
   }
 
-  if (query.inStock) {
-    where.stock = { gt: 0 };
-  }
+  if (query.inStock) where.stock = { gt: 0 };
 
   const skip = (query.page - 1) * query.limit;
 
@@ -116,6 +114,18 @@ export async function getProductBySlug(slug: string) {
 }
 
 export async function createProduct(input: CreateProductInput) {
+  if (
+    input.compareAtPriceCents !== undefined &&
+    input.compareAtPriceCents !== null &&
+    input.compareAtPriceCents <= input.priceCents
+  ) {
+    throw new AppError(
+      400,
+      "Original (compare-at) price must be higher than the sale price",
+      "INVALID_COMPARE_PRICE"
+    );
+  }
+
   const category = await prisma.category.findUnique({
     where: { id: input.categoryId },
     select: { id: true },
@@ -138,11 +148,24 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
 
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, priceCents: true },
   });
 
   if (!existing) {
     throw new AppError(404, "Product not found", "PRODUCT_NOT_FOUND");
+  }
+
+  const effectivePrice = input.priceCents ?? existing.priceCents;
+  if (
+    input.compareAtPriceCents !== undefined &&
+    input.compareAtPriceCents !== null &&
+    input.compareAtPriceCents <= effectivePrice
+  ) {
+    throw new AppError(
+      400,
+      "Original (compare-at) price must be higher than the sale price",
+      "INVALID_COMPARE_PRICE"
+    );
   }
 
   if (input.categoryId) {
@@ -177,4 +200,30 @@ export async function deactivateProduct(id: string) {
     data: { isActive: false },
     select: { id: true, name: true, isActive: true },
   });
+}
+
+export async function deleteProductPermanently(id: string) {
+  const existing = await prisma.product.findUnique({
+    where: { id },
+    select: { id: true, name: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "Product not found", "PRODUCT_NOT_FOUND");
+  }
+
+  const linkedOrders = await prisma.orderItem.count({
+    where: { productId: id },
+  });
+
+  if (linkedOrders > 0) {
+    throw new AppError(
+      409,
+      "This product is linked to existing customer orders and cannot be permanently deleted. Use Archive instead to hide it.",
+      "PRODUCT_HAS_ORDERS"
+    );
+  }
+
+  await prisma.product.delete({ where: { id } });
+  return { id: existing.id, name: existing.name, deleted: true };
 }

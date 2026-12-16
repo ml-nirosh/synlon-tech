@@ -1,1 +1,138 @@
 @import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    background-color: #050811;
+    color: #f1f5f9;
+  }
+
+  body {
+    background-color: #050811;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+}
+
+.vision-canvas {
+  background-color: #050811;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 75% 4%, rgba(59, 130, 246, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 10% 15%, rgba(99, 102, 241, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 88% 78%, rgba(14, 165, 233, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 45% at 12% 88%, rgba(79, 70, 229, 0.13) 0%, transparent 62%);
+  background-attachment: fixed;
+}
+
+.vision-nav {
+  background: rgba(7, 11, 23, 0.78);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.48);
+}
+
+.vision-glass {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(15, 23, 42, 0.62) 100%);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.vision-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(13, 19, 36, 0.72) 100%);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.vision-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(96, 165, 250, 0.5);
+  box-shadow: 0 22px 48px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.vision-btn-primary {
+  background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+  color: #ffffff;
+  border: 1px solid rgba(147, 197, 253, 0.5);
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.vision-btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 12px 30px rgba(59, 130, 246, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.vision-btn-glass {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.vision-btn-glass:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(147, 197, 253, 0.42);
+}
+
+.vision-input {
+  background: rgba(9, 14, 28, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.vision-input::placeholder {
+  color: rgba(148, 163, 184, 0.65);
+}
+
+.vision-input:hover {
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.vision-input:focus {
+  outline: none;
+  background: rgba(12, 19, 38, 0.95);
+  border-color: rgba(96, 165, 250, 0.85);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
+}
+
+.vision-drawer {
+  background: rgba(9, 14, 28, 0.88);
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.72);
+}
+
+.vision-dock {
+  background: rgba(10, 15, 30, 0.82);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+@keyframes drawer-slide {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-drawer-slide {
+  animation: drawer-slide 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer-slide { animation: none; }
+  .vision-card:hover { transform: none; }
+}

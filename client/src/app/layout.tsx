@@ -1,27 +1,35 @@
+// Root Next.js App Router layout.
+// Applies the dark VisionOS glass canvas and mounts AuthInitializer, Navbar, CartDrawer, MaintenanceGate, Footer, and MobileDock.
+
 import type { Metadata } from "next";
 import { AuthInitializer } from "@/components/AuthInitializer";
+import { CartDrawer } from "@/components/CartDrawer";
+import { Footer } from "@/components/Footer";
+import { MaintenanceGate } from "@/components/MaintenanceGate";
+import { MobileDock } from "@/components/MobileDock";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Synlon Tech | Electronic Accessories Store",
+  title: "SynlonTek | Next-Gen Tech Storefront",
   description:
-    "Full-stack Sri Lankan electronic accessories storefront featuring earbuds, GaN chargers, Bluetooth speakers, and power banks.",
+    "Apple VisionOS inspired dark glass tech storefront for flagship smartphones, laptops, audio, wearables, and accessories.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <html lang="en" className="dark">
+      <body className="vision-canvas min-h-screen text-slate-100 antialiased selection:bg-blue-500/40 selection:text-white">
         <AuthInitializer />
         <Navbar />
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
-        <footer className="mt-16 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-            <p>&copy; {new Date().getFullYear()} Synlon Tech. Built with Next.js, Express &amp; PostgreSQL.</p>
-            <p>Colombo, Sri Lanka &middot; PayHere Sandbox Integrated</p>
-          </div>
-        </footer>
+        <CartDrawer />
+
+        <main className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 sm:pt-10 lg:px-8 lg:pb-16">
+          <MaintenanceGate>{children}</MaintenanceGate>
+        </main>
+
+        <Footer />
+        <MobileDock />
       </body>
     </html>
   );

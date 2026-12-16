@@ -1,8 +1,12 @@
 "use client";
 
+// Single order receipt & payment page (/orders/[id]).
+// Shows itemized breakdown (discounts, delivery fee, payment fee) and PayHere sandbox / COD status.
+
 import {
   AlertCircle,
   ArrowLeft,
+  Banknote,
   CheckCircle2,
   CreditCard,
   ExternalLink,
@@ -13,7 +17,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
-import { apiRequest, formatLkr } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
+import { usePriceFormatter } from "@/store/useSettingsStore";
 import type { Order } from "@/types";
 
 interface PayHereCheckoutResponse {
@@ -25,6 +30,7 @@ interface PayHereCheckoutResponse {
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
   const orderId = params.id;
+  const { formatPrice, formatInstallmentPrice } = usePriceFormatter();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +41,7 @@ export default function OrderDetailPage() {
   const loadOrder = useCallback(async () => {
     if (!orderId) return;
     try {
-      const res = await apiRequest<{ order: Order }>(`/orders/${encodeURIComponent(orderId)}`);
+      const res = await apiRequest<{ order: Order }>("/orders/" + encodeURIComponent(orderId));
       setOrder(res.order);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load order");
@@ -59,11 +65,9 @@ export default function OrderDetailPage() {
         body: { orderId: order.id },
       });
       await loadOrder();
-      setMessage(
-        "Payment verified via signed PayHere webhook (MD5 signature & LKR amount matched)."
-      );
+      setMessage("Payment verified via signed webhook.");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Payment simulation failed");
+      setError(err instanceof Error ? err.message : "Payment verification failed");
     } finally {
       setPaying(false);
     }
@@ -78,7 +82,6 @@ export default function OrderDetailPage() {
         method: "POST",
         body: { orderId: order.id },
       });
-
       const form = document.createElement("form");
       form.method = "POST";
       form.action = checkout.checkoutUrl;
@@ -97,116 +100,137 @@ export default function OrderDetailPage() {
     }
   }
 
-  if (loading) {
-    return <div className="h-72 animate-pulse rounded-3xl bg-slate-200" />;
-  }
+  if (loading) return <div className="vision-glass h-72 animate-pulse rounded-3xl" />;
 
   if (!order) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center">
-        <p className="text-lg font-semibold text-slate-800">{error ?? "Order not found"}</p>
+      <div className="vision-glass rounded-3xl p-10 text-center">
+        <p className="text-lg font-bold text-white">{error ?? "Order not found"}</p>
         <Link
           href="/orders"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
+          className="vision-btn-primary mt-4 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold text-white"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Orders
+          <ArrowLeft className="h-4 w-4" /> Back to Orders
         </Link>
       </div>
     );
   }
 
+  const paymentLabel =
+    order.paymentMethod === "COD"
+      ? "Cash on Delivery"
+      : order.paymentMethod === "KOKO"
+        ? "Koko Pay (3x)"
+        : order.paymentMethod === "DEBIT_CARD"
+          ? "Debit Card"
+          : "Credit Card";
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
         href="/orders"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-sky-400"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to My Orders
+        <ArrowLeft className="h-4 w-4" /> Back to My Orders
       </Link>
 
       {message && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+        <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-500/15 p-4 text-sm font-medium text-emerald-300 ring-1 ring-emerald-400/30">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+        <div className="flex items-center gap-2.5 rounded-2xl bg-rose-500/15 p-4 text-sm font-medium text-rose-300 ring-1 ring-rose-500/30">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+      <div className="vision-glass rounded-3xl p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
               Order Number
             </p>
-            <h1 className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-              {order.orderNumber}
-            </h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Placed on {new Date(order.createdAt).toLocaleString()}
-              {order.paymentRef && ` · Payment Ref: ${order.paymentRef}`}
+            <h1 className="mt-1 font-mono text-2xl font-black text-white">{order.orderNumber}</h1>
+            <p className="mt-1 text-xs text-slate-400">
+              {new Date(order.createdAt).toLocaleString()} | Payment: {paymentLabel}
+              {order.paymentRef ? " | Ref: " + order.paymentRef : ""}
             </p>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
 
-        {/* Payment Action Panel for Pending Orders */}
-        {order.status === "PENDING" && (
-          <div className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50/70 p-5">
+        {/* COD Confirmation Box vs Online Payment Action Box */}
+        {order.status === "PENDING" && order.paymentMethod === "COD" && (
+          <div className="mt-6 flex items-start gap-3 rounded-2xl bg-emerald-500/12 p-5 ring-1 ring-emerald-400/30">
+            <Banknote className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
+            <div>
+              <h2 className="font-bold text-white">Cash on Delivery Order Confirmed</h2>
+              <p className="mt-1 text-xs text-slate-300">
+                Stock is reserved. Please prepare{" "}
+                <strong className="text-white">{formatPrice(order.totalCents)}</strong> when our
+                courier delivers your package.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {order.status === "PENDING" && order.paymentMethod !== "COD" && (
+          <div className="mt-6 rounded-2xl bg-blue-500/12 p-5 ring-1 ring-blue-400/30">
             <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-cyan-700" />
+              <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sky-400" />
               <div className="flex-1">
-                <h2 className="font-bold text-slate-900">Complete Payment via PayHere</h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Stock has been atomically reserved for your order. Verify payment below to confirm.
+                <h2 className="font-bold text-white">Complete {paymentLabel} Payment</h2>
+                <p className="mt-1 text-xs text-slate-300">
+                  {order.paymentMethod === "KOKO"
+                    ? "Pay 3 instalments of " +
+                      formatInstallmentPrice(order.totalCents, 3) +
+                      " via Koko."
+                    : "Stock is reserved for your order. Verify payment below to confirm dispatch."}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button
                     type="button"
                     disabled={paying}
                     onClick={handleSandboxVerifiedPay}
-                    className="flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                    className="vision-btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
                   >
                     <CreditCard className="h-4 w-4" />
-                    {paying ? "Verifying..." : "Pay Now (Signed Sandbox Webhook Demo)"}
+                    {paying ? "Verifying..." : "Verify Sandbox Webhook Payment"}
                   </button>
-
-                  <button
-                    type="button"
-                    disabled={paying}
-                    onClick={handlePayHereGatewayRedirect}
-                    className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    <span>PayHere Hosted Checkout</span>
-                    <ExternalLink className="h-4 w-4" />
-                  </button>
+                  {order.paymentMethod !== "KOKO" && (
+                    <button
+                      type="button"
+                      disabled={paying}
+                      onClick={handlePayHereGatewayRedirect}
+                      className="vision-btn-glass inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      <span>PayHere Hosted Checkout</span>
+                      <ExternalLink className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Order Items */}
         <div className="mt-6 space-y-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Items</h2>
+          <h2 className="text-xs font-bold tracking-wider text-slate-400 uppercase">Items</h2>
           {order.items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/60 p-3"
+              className="flex items-center justify-between gap-4 rounded-2xl bg-white/5 p-3 ring-1 ring-white/8"
             >
               <div className="flex items-center gap-3">
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-200">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white/10">
                   <Image
                     src={
                       item.product.images[0] ??
-                      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=400&q=80"
+                      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80"
                     }
                     alt={item.product.name}
                     fill
@@ -216,36 +240,62 @@ export default function OrderDetailPage() {
                 </div>
                 <div>
                   <Link
-                    href={`/products/${item.product.slug}`}
-                    className="text-sm font-semibold text-slate-900 hover:text-cyan-700"
+                    href={"/products/" + item.product.slug}
+                    className="text-sm font-semibold text-white hover:text-sky-400"
                   >
                     {item.product.name}
                   </Link>
-                  <p className="text-xs text-slate-500">
-                    {formatLkr(item.unitPriceCentsSnap)} &times; {item.quantity}
+                  <p className="text-xs text-slate-400">
+                    {formatPrice(item.unitPriceCentsSnap)} &times; {item.quantity}
                   </p>
                 </div>
               </div>
-              <p className="text-sm font-bold text-slate-900">
-                {formatLkr(item.unitPriceCentsSnap * item.quantity)}
+              <p className="text-sm font-bold text-sky-300">
+                {formatPrice(item.unitPriceCentsSnap * item.quantity)}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Shipping + Total */}
-        <div className="mt-6 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">
-          <div className="text-sm">
-            <h3 className="font-bold text-slate-900">Delivery Details</h3>
-            <p className="mt-1 text-slate-600">{order.shippingName}</p>
-            <p className="text-slate-600">{order.shippingPhone}</p>
-            <p className="text-slate-600">
+        <div className="mt-6 grid gap-6 border-t border-white/10 pt-6 sm:grid-cols-2">
+          <div className="space-y-1 text-xs text-slate-300">
+            <h3 className="text-sm font-bold text-white">Delivery Details</h3>
+            <p>{order.shippingName}</p>
+            <p>{order.shippingPhone}</p>
+            <p>
               {order.shippingAddress}, {order.shippingCity}
             </p>
+            <p className="text-sky-300">
+              Zone:{" "}
+              {order.deliveryZone === "KANDY_FREE"
+                ? "Kandy & Around"
+                : order.deliveryZone === "OTHER_AREAS"
+                  ? "Other Areas"
+                  : "Store Pickup"}
+            </p>
           </div>
-          <div className="flex flex-col justify-end text-right">
-            <p className="text-sm text-slate-500">Order Total</p>
-            <p className="text-2xl font-extrabold text-slate-900">{formatLkr(order.totalCents)}</p>
+          <div className="flex flex-col justify-end space-y-1 text-right text-xs">
+            <p className="text-slate-400">Subtotal: {formatPrice(order.subtotalCents)}</p>
+            {order.discountCents > 0 && (
+              <p className="font-semibold text-emerald-400">
+                Promo ({order.promoCode}): -{formatPrice(order.discountCents)}
+              </p>
+            )}
+            {order.cardOfferDiscountCents > 0 && (
+              <p className="font-semibold text-emerald-400">
+                Card Offer ({order.cardOfferTitle}): -{formatPrice(order.cardOfferDiscountCents)}
+              </p>
+            )}
+            <p className="text-slate-300">
+              Delivery:{" "}
+              {order.deliveryFeeCents === 0 ? "FREE" : formatPrice(order.deliveryFeeCents)}
+            </p>
+            {order.paymentFeeCents > 0 && (
+              <p className="text-amber-300">
+                {paymentLabel} Fee: +{formatPrice(order.paymentFeeCents)}
+              </p>
+            )}
+            <p className="pt-1 text-2xl font-black text-white">{formatPrice(order.totalCents)}</p>
           </div>
         </div>
       </div>

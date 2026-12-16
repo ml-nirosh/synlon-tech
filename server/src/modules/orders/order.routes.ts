@@ -1,3 +1,5 @@
+// Order routes: customer order placement/history and admin order management + KPI stats.
+
 import { Router } from "express";
 import { requireAuth, requireRole } from "../../middlewares/auth.middleware.js";
 import {
