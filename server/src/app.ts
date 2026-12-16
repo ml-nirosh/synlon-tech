@@ -1,7 +1,6 @@
 // Main Express application setup.
 // Configures Helmet security headers, CORS with credentials, rate limiting,
 // mounts all /api/* routes, and formats Zod / Prisma / AppError responses.
-// Tip: Whenever you add a new backend module, remember to register its router here.
 
 import cookieParser from "cookie-parser";
 import cors from "cors";
