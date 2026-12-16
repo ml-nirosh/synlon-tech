@@ -1,6 +1,5 @@
 // Central fetch wrapper for talking to the Express API.
 // Automatically sends credentials ('include') so HttpOnly auth cookies work on every request.
-// Update NEXT_PUBLIC_API_URL in .env.local if the backend port or domain changes.
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
