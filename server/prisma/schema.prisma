@@ -1,0 +1,109 @@
+generator client {
+    provider            = "prisma-client"
+    output              = "../src/generated/prisma"
+    moduleFormat        = "esm"
+    importFileExtension = "js"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum Role {
+    CUSTOMER
+    ADMIN
+}
+
+enum OrderStatus {
+    PENDING
+    PAID
+    PROCESSING
+    SHIPPED
+    DELIVERED
+    CANCELLED
+}
+
+model User {
+    id           String   @id @default(cuid())
+    name         String
+    email        String   @unique
+    passwordHash String   @map("password_hash")
+    role         Role     @default(CUSTOMER)
+    createdAt    DateTime @default(now()) @map("created_at")
+    updatedAt    DateTime @updatedAt @map("updated_at")
+
+    orders Order[]
+
+    @@map("users")
+}
+
+model Category {
+    id        String   @id @default(cuid())
+    name      String   @unique
+    slug      String   @unique
+    createdAt DateTime @default(now()) @map("created_at")
+
+    products Product[]
+
+    @@map("categories")
+}
+
+model Product {
+    id          String   @id @default(cuid())
+    sku         String   @unique
+    name        String
+    slug        String   @unique
+    description String
+    priceCents  Int      @map("price_cents") // Stored in minor units (e.g., 450000 = LKR 4,500.00)
+    stock       Int      @default(0)
+    images      String[] @default([])
+    isActive    Boolean  @default(true) @map("is_active")
+    categoryId  String   @map("category_id")
+    createdAt   DateTime @default(now()) @map("created_at")
+    updatedAt   DateTime @updatedAt @map("updated_at")
+
+    category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+    orderItems OrderItem[]
+
+    @@index([categoryId, isActive, priceCents])
+    @@index([isActive, createdAt])
+    @@map("products")
+}
+
+model Order {
+    id              String      @id @default(cuid())
+    orderNumber     String      @unique @map("order_number")
+    userId          String      @map("user_id")
+    status          OrderStatus @default(PENDING)
+    totalCents      Int         @map("total_cents")
+    paymentProvider String?     @map("payment_provider")
+    paymentRef      String?     @unique @map("payment_ref")
+    shippingName    String      @map("shipping_name")
+    shippingPhone   String      @map("shipping_phone")
+    shippingAddress String      @map("shipping_address")
+    shippingCity    String      @map("shipping_city")
+    createdAt       DateTime    @default(now()) @map("created_at")
+    updatedAt       DateTime    @updatedAt @map("updated_at")
+
+    user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+    items OrderItem[]
+
+    @@index([userId, createdAt])
+    @@index([status, createdAt])
+    @@map("orders")
+}
+
+model OrderItem {
+    id                 String @id @default(cuid())
+    orderId            String @map("order_id")
+    productId          String @map("product_id")
+    quantity           Int
+    unitPriceCentsSnap Int    @map("unit_price_cents_snap")
+
+    order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+    @@index([orderId])
+    @@index([productId])
+    @@map("order_items")
+}
