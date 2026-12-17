@@ -27,9 +27,17 @@ const payHereWebhookSchema = z.object({
 
 function resolveServerOrigin(req: Request): string {
   if (env.SERVER_URL) return env.SERVER_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  }
   if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto =
+    typeof forwardedProto === "string"
+      ? forwardedProto.split(",")[0].trim()
+      : req.protocol;
   const host = req.get("host");
-  return host ? req.protocol + "://" + host : "http://localhost:" + env.PORT;
+  return host ? proto + "://" + host : "http://localhost:" + env.PORT;
 }
 
 // Generate signed PayHere checkout payload

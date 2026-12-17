@@ -114,3 +114,5 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     error: env.NODE_ENV === "production" ? "Internal server error" : "Unexpected server error",
   });
 });
+
+export default app;
