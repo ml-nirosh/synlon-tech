@@ -34,7 +34,7 @@ function resolveServerOrigin(req: Request): string {
   const forwardedProto = req.headers["x-forwarded-proto"];
   const proto =
     typeof forwardedProto === "string"
-      ? forwardedProto.split(",")[0].trim()
+      ? (forwardedProto.split(",")[0]?.trim() || req.protocol)
       : req.protocol;
   const host = req.get("host");
   return host ? proto + "://" + host : "http://localhost:" + env.PORT;
