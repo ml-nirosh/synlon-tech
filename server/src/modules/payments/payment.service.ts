@@ -18,11 +18,19 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function stripTrailingSlash(url: string): string {
+  return url.replace(/\/+$/, "");
+}
+
 export function formatAmountLkr(totalCents: number): string {
   return (totalCents / 100).toFixed(2);
 }
 
-export async function buildPayHereCheckoutPayload(orderId: string, userId: string) {
+export async function buildPayHereCheckoutPayload(
+  orderId: string,
+  userId: string,
+  serverOrigin: string
+) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     select: {
@@ -47,22 +55,25 @@ export async function buildPayHereCheckoutPayload(orderId: string, userId: strin
     throw new AppError(403, "You cannot pay for another user's order", "FORBIDDEN");
   }
   if (order.status !== "PENDING") {
-    throw new AppError(400, `Order is already ${order.status}`, "ORDER_NOT_PAYABLE");
+    throw new AppError(400, "Order is already " + order.status, "ORDER_NOT_PAYABLE");
   }
 
   const amount = formatAmountLkr(order.totalCents);
   const currency = "LKR";
   const secretHash = md5Upper(env.PAYHERE_MERCHANT_SECRET);
   const hash = md5Upper(
-    `${env.PAYHERE_MERCHANT_ID}${order.orderNumber}${amount}${currency}${secretHash}`
+    env.PAYHERE_MERCHANT_ID + order.orderNumber + amount + currency + secretHash
   );
 
   const [firstName, ...rest] = order.shippingName.split(/\s+/);
   const lastName = rest.join(" ") || "Customer";
   const itemsSummary = order.items
-    .map((i) => `${i.product.name} x${i.quantity}`)
+    .map((i) => i.product.name + " x" + i.quantity)
     .join(", ")
     .slice(0, 120);
+
+  const clientBase = stripTrailingSlash(env.CLIENT_URL);
+  const apiOrigin = stripTrailingSlash(serverOrigin);
 
   return {
     checkoutUrl:
@@ -72,9 +83,9 @@ export async function buildPayHereCheckoutPayload(orderId: string, userId: strin
     sandbox: env.PAYHERE_SANDBOX === "true",
     payload: {
       merchant_id: env.PAYHERE_MERCHANT_ID,
-      return_url: `${env.CLIENT_URL}/orders/${order.id}?payment=success`,
-      cancel_url: `${env.CLIENT_URL}/orders/${order.id}?payment=cancelled`,
-      notify_url: `${env.CLIENT_URL}/api/payments/payhere/notify`,
+      return_url: clientBase + "/orders/" + order.id + "?payment=success",
+      cancel_url: clientBase + "/orders/" + order.id + "?payment=cancelled",
+      notify_url: apiOrigin + "/api/payments/payhere/notify",
       order_id: order.orderNumber,
       items: itemsSummary,
       currency,
@@ -108,7 +119,12 @@ export async function processPayHereWebhook(payload: PayHereWebhookPayload) {
 
   const secretHash = md5Upper(env.PAYHERE_MERCHANT_SECRET);
   const expectedSig = md5Upper(
-    `${payload.merchant_id}${payload.order_id}${payload.payhere_amount}${payload.payhere_currency}${payload.status_code}${secretHash}`
+    payload.merchant_id +
+      payload.order_id +
+      payload.payhere_amount +
+      payload.payhere_currency +
+      payload.status_code +
+      secretHash
   );
 
   if (!safeEqual(expectedSig, payload.md5sig.toUpperCase())) {
@@ -127,7 +143,8 @@ export async function processPayHereWebhook(payload: PayHereWebhookPayload) {
   // Status "2" = Payment Success
   if (payload.status_code === "2") {
     const expectedAmount = formatAmountLkr(order.totalCents);
-    if (payload.payhere_amount !== expectedAmount || payload.payhere_currency !== "LKR") {
+    const receivedAmount = Number(payload.payhere_amount.replace(/,/g, "")).toFixed(2);
+    if (receivedAmount !== expectedAmount || payload.payhere_currency !== "LKR") {
       throw new AppError(400, "Payment amount/currency mismatch", "AMOUNT_MISMATCH");
     }
 
@@ -165,14 +182,14 @@ export async function simulateSandboxPayment(orderId: string, userId: string) {
   if (!order) throw new AppError(404, "Order not found", "ORDER_NOT_FOUND");
   if (order.userId !== userId) throw new AppError(403, "Forbidden", "FORBIDDEN");
   if (order.status !== "PENDING") {
-    throw new AppError(400, `Order is already ${order.status}`, "ORDER_NOT_PAYABLE");
+    throw new AppError(400, "Order is already " + order.status, "ORDER_NOT_PAYABLE");
   }
 
   const amount = formatAmountLkr(order.totalCents);
-  const paymentId = `SANDBOX-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const paymentId = "SANDBOX-" + crypto.randomBytes(4).toString("hex").toUpperCase();
   const secretHash = md5Upper(env.PAYHERE_MERCHANT_SECRET);
   const md5sig = md5Upper(
-    `${env.PAYHERE_MERCHANT_ID}${order.orderNumber}${amount}LKR2${secretHash}`
+    env.PAYHERE_MERCHANT_ID + order.orderNumber + amount + "LKR2" + secretHash
   );
 
   // Exercises the exact same cryptographic webhook verification path

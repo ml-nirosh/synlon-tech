@@ -2,6 +2,7 @@
 
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
+import { env } from "../../config/env.js";
 import { requireAuth } from "../../middlewares/auth.middleware.js";
 import { AppError } from "../../utils/appError.js";
 import {
@@ -24,6 +25,13 @@ const payHereWebhookSchema = z.object({
   md5sig: z.string().min(1),
 });
 
+function resolveServerOrigin(req: Request): string {
+  if (env.SERVER_URL) return env.SERVER_URL;
+  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
+  const host = req.get("host");
+  return host ? req.protocol + "://" + host : "http://localhost:" + env.PORT;
+}
+
 // Generate signed PayHere checkout payload
 paymentRouter.post(
   "/payhere/checkout",
@@ -32,7 +40,8 @@ paymentRouter.post(
     try {
       if (!req.user) throw new AppError(401, "Authentication required", "UNAUTHORIZED");
       const { orderId } = orderIdBodySchema.parse(req.body);
-      const checkout = await buildPayHereCheckoutPayload(orderId, req.user.id);
+      const serverOrigin = resolveServerOrigin(req);
+      const checkout = await buildPayHereCheckoutPayload(orderId, req.user.id, serverOrigin);
       res.status(200).json(checkout);
     } catch (err) {
       next(err);
